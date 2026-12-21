@@ -1,0 +1,27 @@
+# Raw downloaded data (SMARD / Bright Sky files). Never commit: SMARD data
+# must not be redistributed, and the files belong in the Databricks volume.
+landing/
+
+# Secrets and local credentials
+.env
+.env.*
+*.pem
+*.key
+.databrickscfg
+secrets/
+
+# Databricks bundle local state
+.databricks/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

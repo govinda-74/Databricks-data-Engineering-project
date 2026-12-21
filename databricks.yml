@@ -1,0 +1,12 @@
+# Declarative Automation Bundle (formerly Databricks Asset Bundle) config.
+# It tells the Databricks CLI which workspace this project deploys to.
+# Jobs and pipelines get added under `resources:` in later steps.
+bundle:
+  name: energy-pipeline
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-3628c14d-46c4.cloud.databricks.com
