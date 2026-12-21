@@ -52,8 +52,30 @@ def keep_latest(df: DataFrame, keys: list[str], order_cols: list) -> DataFrame:
     return df.withColumn("_rn", F.row_number().over(w)).filter("_rn = 1").drop("_rn")
 
 
-def flatten_smard(bronze: DataFrame) -> DataFrame:
-    """One bronze row per weekly file -> one row per series and hour, nulls dropped, deduplicated."""
+SMARD_COLUMNS = [
+    "series_name",
+    "category",
+    "is_renewable",
+    "ts_utc",
+    "ts_berlin",
+    "utc_offset_hours",
+    "date_berlin",
+    "hour_berlin",
+    "value",
+    "unit",
+    "_source_file",
+    "_ingested_at",
+]
+
+
+def smard_points(bronze: DataFrame, drop_nulls: bool = True) -> DataFrame:
+    """Step 1 for SMARD, row by row: one bronze row per weekly file -> one row per series and hour.
+
+    No deduplication yet, so this also works on a stream (the Lakeflow pipeline uses it).
+    Keeps `file_created_ms`, SMARD's own "file made at" time, to pick the newest copy later.
+    With drop_nulls=False, unpublished hours stay in (the pipeline drops them with an
+    expectation instead, so the drop shows up in its data quality metrics).
+    """
     points = (
         bronze.withColumn("series_name", F.element_at(F.split("_source_file", "/"), -2))
         .withColumn("file_created_ms", F.col("meta_data.created").cast("long"))
@@ -72,9 +94,10 @@ def flatten_smard(bronze: DataFrame) -> DataFrame:
             F.timestamp_millis(F.col("point")[0].cast("long")).alias("ts_utc"),
             F.col("point")[1].cast("double").alias("value"),
         )
-        # Hours SMARD has not published yet come as null: skip them.
-        .filter(F.col("ts_utc").isNotNull() & F.col("value").isNotNull())
     )
+    if drop_nulls:
+        # Hours SMARD has not published yet come as null: skip them.
+        points = points.filter(F.col("ts_utc").isNotNull() & F.col("value").isNotNull())
     points = (
         points.withColumn(
             "category", F.when(F.col("series_name") == PRICE_SERIES, "price").otherwise("generation")
@@ -87,30 +110,44 @@ def flatten_smard(bronze: DataFrame) -> DataFrame:
             ),
         )
     )
+    return add_time_columns(points).select(*SMARD_COLUMNS, "file_created_ms")
+
+
+def flatten_smard(bronze: DataFrame) -> DataFrame:
+    """One bronze row per weekly file -> one row per series and hour, nulls dropped, deduplicated."""
     # The same hour can come from an older and a newer download of the same week: keep the newest.
     latest = keep_latest(
-        points,
+        smard_points(bronze),
         ["series_name", "ts_utc"],
         [F.col("file_created_ms").desc_nulls_last(), F.col("_ingested_at").desc()],
     )
-    return add_time_columns(latest).select(
-        "series_name",
-        "category",
-        "is_renewable",
-        "ts_utc",
-        "ts_berlin",
-        "utc_offset_hours",
-        "date_berlin",
-        "hour_berlin",
-        "value",
-        "unit",
-        "_source_file",
-        "_ingested_at",
-    )
+    return latest.select(*SMARD_COLUMNS)
 
 
-def flatten_weather(bronze: DataFrame) -> DataFrame:
-    """One bronze row per city-day file -> one row per city and hour, deduplicated."""
+WEATHER_COLUMNS = [
+    "city",
+    "ts_utc",
+    "ts_berlin",
+    "utc_offset_hours",
+    "date_berlin",
+    "hour_berlin",
+    "station_id",
+    *WEATHER_MEASURES,
+    "condition",
+    "_source_file",
+    "_ingested_at",
+]
+
+# SQL text for "the station reported at least one measure"; the pipeline uses it as an expectation.
+HAS_ANY_MEASURE = "coalesce(" + ", ".join(WEATHER_MEASURES) + ") IS NOT NULL"
+
+
+def weather_rows(bronze: DataFrame, drop_empty: bool = True) -> DataFrame:
+    """Step 1 for weather, row by row: one bronze row per city-day file -> one row per city and hour.
+
+    No deduplication yet, so this also works on a stream. Adds `is_own_day` (1 when the hour
+    belongs to the day the file was downloaded for, 0 for the repeated next-day midnight).
+    """
     rows = (
         bronze.withColumn("city", F.element_at(F.split("_source_file", "/"), -2))
         # File name is the day it was requested for, e.g. .../berlin/2026-11-22.json
@@ -129,29 +166,24 @@ def flatten_weather(bronze: DataFrame) -> DataFrame:
             *[F.col(f"w.{m}").cast("double").alias(m) for m in WEATHER_MEASURES],
             F.col("w.condition").alias("condition"),
         )
-        .filter(F.col("ts_utc").isNotNull())
-        # A row where the station reported nothing at all is not useful.
-        .filter(F.coalesce(*[F.col(m) for m in WEATHER_MEASURES]).isNotNull())
+        .withColumn("is_own_day", (F.to_date("ts_utc") == F.col("file_date")).cast("int"))
     )
+    if drop_empty:
+        # No timestamp, or a station that reported nothing at all: not useful.
+        rows = rows.filter(F.col("ts_utc").isNotNull()).filter(F.expr(HAS_ANY_MEASURE))
+    return add_time_columns(rows).select(*WEATHER_COLUMNS, "is_own_day")
+
+
+def flatten_weather(bronze: DataFrame) -> DataFrame:
+    """One bronze row per city-day file -> one row per city and hour, deduplicated."""
     # Each day's file also contains the next day's 00:00 UTC. Prefer the copy from the file
     # of that same day, then the newest load.
-    own_day_first = F.when(F.to_date("ts_utc") == F.col("file_date"), 0).otherwise(1)
-    latest = keep_latest(rows, ["city", "ts_utc"], [own_day_first, F.col("_ingested_at").desc()]).drop(
-        "file_date"
+    latest = keep_latest(
+        weather_rows(bronze),
+        ["city", "ts_utc"],
+        [F.col("is_own_day").desc(), F.col("_ingested_at").desc()],
     )
-    return add_time_columns(latest).select(
-        "city",
-        "ts_utc",
-        "ts_berlin",
-        "utc_offset_hours",
-        "date_berlin",
-        "hour_berlin",
-        "station_id",
-        *WEATHER_MEASURES,
-        "condition",
-        "_source_file",
-        "_ingested_at",
-    )
+    return latest.select(*WEATHER_COLUMNS)
 
 
 def pivot_energy(smard_hourly: DataFrame) -> DataFrame:

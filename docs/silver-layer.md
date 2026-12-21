@@ -60,9 +60,43 @@ databricks jobs submit --json @silver_submit.json --profile free-edition
 
 where `silver_submit.json` has one `notebook_task` pointing at that path (no cluster settings: Free Edition runs it on serverless).
 
-## Still to do in phase 3
+## Lakeflow pipeline version
 
-- Move the logic into a Lakeflow Declarative Pipeline with expectations.
+`src/pipelines/silver_pipeline.py` builds the same three tables as a **Lakeflow Spark Declarative Pipeline** named `energy_silver_pipeline` (serverless, triggered, settings in `src/pipelines/silver_pipeline_settings.json`). It writes to its own schema, `energy.silver_lakeflow`. The notebook keeps writing to `energy.silver`; both versions are kept on purpose (decided 21 Dec 2026), so the two approaches can be compared side by side.
+
+In a notebook you say *how* to do each step. In a pipeline you *declare* what each table should contain, and Databricks works out the order, remembers which bronze rows it has already read, and records data quality numbers on every run.
+
+| Pipeline object | Kind | What it does |
+|---|---|---|
+| `smard_points_view`, `weather_points_view` | temporary views (not saved) | read only *new* bronze rows (a stream) and explode them into hourly rows |
+| `smard_hourly`, `weather_hourly` | streaming tables, filled by **AUTO CDC** | the pipeline's built-in MERGE: one row per key, the newest copy wins (`sequence_by`) |
+| `energy_hourly` | materialized view | pivot plus weather join, recomputed from the two tables above |
+| `dq_duplicate_hours` | private materialized view | a check that fails the run if any hour appears twice |
+
+The transformation logic is shared: the pipeline imports `src/silver/silver_functions.py` (its `root_path`), the same file the notebook and pytest use.
+
+**Expectations** (data quality rules):
+
+| Rule | On | Action when broken |
+|---|---|---|
+| `timestamp_present`, `value_published` | SMARD rows | drop the row (unpublished hours) |
+| `price_in_range` (-500 to 1,000 EUR/MWh), `generation_not_negative` | SMARD rows | warn only (row kept, counted) |
+| `timestamp_present`, `any_measure_present` | weather rows | drop the row |
+| `temperature_plausible` (-40 to 45 °C) | weather rows | warn only |
+| `renewable_share_valid` (0 to 1) | `energy_hourly` | warn only |
+| `no_duplicate_hours` | `dq_duplicate_hours` | **fail** the update |
+
+First results (21 Dec 2026): the pipeline's tables match the notebook's exactly (7,797 / 4,038 / 696 rows, 0 differing rows). `value_published` dropped 411 empty SMARD hours (the 267 in the four weekly files plus 144 from the re-uploaded price week), no hour appeared twice, and no real price or generation value was out of range (prices ran 105.96 to 936.87 EUR/MWh). A second run changed nothing.
+
+To see the graph and the quality numbers: Databricks sidebar → **Jobs & Pipelines** → `energy_silver_pipeline` → pick the latest update, then click a table and open **Data quality**.
+
+To run it from PowerShell:
+
+```
+databricks pipelines start-update df42ff15-67c4-41e9-bebc-db27fac6da10 --profile free-edition
+```
+
+Never pass `--full-refresh` unless you mean to rebuild the tables from scratch.
 
 ## Tests
 
