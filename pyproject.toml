@@ -1,0 +1,12 @@
+[project]
+name = "energy-pipeline"
+version = "0.1.0"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+test = ["pytest", "pyspark>=4.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Lets tests `import silver_functions`, the same way the notebook does on Databricks.
+pythonpath = ["src/silver"]

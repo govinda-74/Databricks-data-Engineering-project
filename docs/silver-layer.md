@@ -58,6 +58,21 @@ where `silver_submit.json` has one `notebook_task` pointing at that path (no clu
 
 ## Still to do in phase 3
 
-- pytest tests for `flatten_smard`, `flatten_weather`, `pivot_energy` and `add_time_columns`.
 - Move the logic into a Lakeflow Declarative Pipeline with expectations.
 - Join weather averaged across stations onto `energy_hourly`.
+
+## Tests
+
+The transformation functions live in `src/silver/silver_functions.py`; the notebook imports them, and `tests/test_silver_functions.py` checks them with tiny hand-made tables (13 tests: both clock changes, unpublished hours, re-downloaded weeks, the weather midnight repeat, empty weather rows, renewable share).
+
+They run on Databricks, so nothing needs installing on the PC. `tests/run_tests` (a notebook) installs pytest for its own session only and runs every test.
+
+- **In the workspace:** Workspace → Users → your email → energy-pipeline → tests → `run_tests` → **Run all**. The last cell prints PASSED or FAILED for each test.
+- **From PowerShell** in `D:\databricks\energy-pipeline`:
+
+  ```
+  databricks jobs submit --json "@tests/run_tests_job.json" --profile free-edition
+  ```
+
+  It ends with `SUCCESS` when all tests pass. Change a test or function locally? Upload it first, e.g.
+  `databricks workspace import /Workspace/Users/<you>/energy-pipeline/tests/test_silver_functions.py --file tests/test_silver_functions.py --format AUTO --overwrite --profile free-edition`.
