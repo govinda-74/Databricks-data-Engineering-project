@@ -13,5 +13,12 @@ loads German electricity prices and generation (SMARD) and weather (Bright Sky).
 | `databricks.yml` | Bundle config for deploying with the Databricks CLI |
 | `docs/` | Project plan and data source guide |
 
-Raw data files are never committed: run `download_data.py` locally and upload
-them to `/Volumes/energy/bronze/landing/`.
+The raw files the pipeline was built with are in `landing/`. To refresh them,
+run `download_data.py` and upload the folder to `/Volumes/energy/bronze/landing/`.
+
+## Data sources and licences
+
+- Electricity prices and generation: Bundesnetzagentur | SMARD.de, licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Weather: Deutscher Wetterdienst (DWD), retrieved through the
+  [Bright Sky](https://brightsky.dev/) API. Source: Deutscher Wetterdienst.

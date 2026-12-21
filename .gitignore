@@ -1,7 +1,3 @@
-# Raw downloaded data (SMARD / Bright Sky files). Never commit: SMARD data
-# must not be redistributed, and the files belong in the Databricks volume.
-landing/
-
 # Secrets and local credentials
 .env
 .env.*
