@@ -10,6 +10,10 @@ Code: `src/silver/silver_transform.py` (a Databricks notebook). It reads the bro
 
 **`energy.silver.energy_hourly`**: the same SMARD data turned sideways, so one row is one hour for all of Germany: `price_eur_mwh`, one `<source>_mwh` column per energy source, `renewable_mwh`, `total_generation_mwh`, `renewable_share` (0 to 1), and `is_complete` (true when every source has a value for that hour). This is the table gold will mostly use.
 
+It also carries the **weather averaged across the 6 cities** for the same hour: `avg_temperature_c`, `avg_wind_speed_kmh`, `avg_cloud_cover_pct`, `avg_sunshine_min`, `avg_solar_kwh_m2`, `avg_precipitation_mm`, and `weather_cities` (how many cities reported, 0 to 6). The match is on the exact UTC hour. Every energy hour is kept: an hour with no weather yet gets empty weather columns and `weather_cities = 0`. A city with a missing reading is left out of that average instead of counting as 0.
+
+On the sample data, 650 of the 696 hours have weather from all 6 cities. The 46 hours without it come after 20 Dec 00:00 UTC, where the price data runs on but the weather download stops. As a sanity check, onshore wind generation and average wind speed have a correlation of 0.86, and solar generation and average solar radiation have 0.84.
+
 ## Time columns (all three tables)
 
 | Column | Meaning |
@@ -59,11 +63,10 @@ where `silver_submit.json` has one `notebook_task` pointing at that path (no clu
 ## Still to do in phase 3
 
 - Move the logic into a Lakeflow Declarative Pipeline with expectations.
-- Join weather averaged across stations onto `energy_hourly`.
 
 ## Tests
 
-The transformation functions live in `src/silver/silver_functions.py`; the notebook imports them, and `tests/test_silver_functions.py` checks them with tiny hand-made tables (13 tests: both clock changes, unpublished hours, re-downloaded weeks, the weather midnight repeat, empty weather rows, renewable share).
+The transformation functions live in `src/silver/silver_functions.py`; the notebook imports them, and `tests/test_silver_functions.py` checks them with tiny hand-made tables (15 tests: both clock changes, unpublished hours, re-downloaded weeks, the weather midnight repeat, empty weather rows, renewable share, weather averaging and the join).
 
 They run on Databricks, so nothing needs installing on the PC. `tests/run_tests` (a notebook) installs pytest for its own session only and runs every test.
 

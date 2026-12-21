@@ -6,8 +6,10 @@ import pytest
 from silver_functions import (
     GENERATION_SOURCES,
     add_time_columns,
+    average_weather,
     flatten_smard,
     flatten_weather,
+    join_weather,
     keep_latest,
     pivot_energy,
 )
@@ -231,3 +233,45 @@ def test_pivot_no_generation_gives_no_share(spark):
     row = pivot_energy(smard_long(spark, {s: 0.0 for s in GENERATION_SOURCES})).first()
 
     assert row.renewable_share is None  # no divide by zero
+
+
+# ---------------------------------------------------------------- weather on energy_hourly
+
+WEATHER_HOURLY_SCHEMA = (
+    "city string, ts_utc timestamp, temperature double, wind_speed double, cloud_cover double, "
+    "sunshine double, solar double, precipitation double"
+)
+
+
+def test_average_weather_averages_cities_and_skips_missing_values(spark):
+    noon = utc("2026-12-01 12:00:00")
+    weather = spark.createDataFrame(
+        [
+            ("berlin", noon, 2.0, 10.0, 100.0, 0.0, 0.0, 0.0),
+            ("munich", noon, 6.0, None, 50.0, 30.0, 0.1, 1.0),  # no wind reading
+        ],
+        WEATHER_HOURLY_SCHEMA,
+    )
+    row = average_weather(weather).first()
+
+    assert row.avg_temperature_c == 4.0  # (2 + 6) / 2
+    assert row.avg_wind_speed_kmh == 10.0  # only Berlin had wind, so not (10 + 0) / 2
+    assert row.avg_cloud_cover_pct == 75.0
+    assert row.weather_cities == 2
+
+
+def test_join_weather_matches_exact_hour_and_keeps_hours_without_weather(spark):
+    energy = spark.createDataFrame(
+        [(utc("2026-12-01 12:00:00"), 90.0), (utc("2026-12-01 13:00:00"), 95.0)],
+        "ts_utc timestamp, price_eur_mwh double",
+    )
+    weather = spark.createDataFrame(
+        [("berlin", utc("2026-12-01 12:00:00"), 3.0, 15.0, 80.0, 0.0, 0.0, 0.0)],
+        WEATHER_HOURLY_SCHEMA,
+    )
+    out = join_weather(energy, average_weather(weather)).orderBy("ts_utc")
+    rows = out.collect()
+
+    assert out.count() == 2  # no energy hour lost, none doubled
+    assert (rows[0].price_eur_mwh, rows[0].avg_temperature_c, rows[0].weather_cities) == (90.0, 3.0, 1)
+    assert (rows[1].price_eur_mwh, rows[1].avg_temperature_c, rows[1].weather_cities) == (95.0, None, 0)

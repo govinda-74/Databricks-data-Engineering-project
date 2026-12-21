@@ -9,7 +9,7 @@
 # MAGIC |---|---|---|
 # MAGIC | `energy.silver.smard_hourly` | series and hour (long format) | `energy.bronze.smard_raw` |
 # MAGIC | `energy.silver.weather_hourly` | city and hour | `energy.bronze.weather_raw` |
-# MAGIC | `energy.silver.energy_hourly` | hour (price plus one column per energy source) | `energy.silver.smard_hourly` |
+# MAGIC | `energy.silver.energy_hourly` | hour (price, one column per energy source, weather averaged across cities) | `smard_hourly` + `weather_hourly` |
 # MAGIC
 # MAGIC What happens on the way:
 # MAGIC
@@ -33,7 +33,7 @@ from pyspark.sql import functions as F
 
 # The transformation functions live in silver_functions.py next to this notebook,
 # so pytest can test them too (see tests/test_silver_functions.py).
-from silver_functions import flatten_smard, flatten_weather, pivot_energy
+from silver_functions import average_weather, flatten_smard, flatten_weather, join_weather, pivot_energy
 
 CATALOG = "energy"
 BRONZE_SMARD = f"{CATALOG}.bronze.smard_raw"
@@ -97,10 +97,16 @@ def new_bronze_rows(bronze_table: str, silver_table: str) -> DataFrame:
 merge_into(flatten_smard(new_bronze_rows(BRONZE_SMARD, SILVER_SMARD)), SILVER_SMARD, ["series_name", "ts_utc"])
 merge_into(flatten_weather(new_bronze_rows(BRONZE_WEATHER, SILVER_WEATHER)), SILVER_WEATHER, ["city", "ts_utc"])
 
-# energy_hourly is a reshaped view of smard_hourly, so it is rebuilt in full each run (small and fast).
-pivot_energy(spark.table(SILVER_SMARD)).withColumn("_updated_at", F.current_timestamp()).write.format(
-    "delta"
-).mode("overwrite").option("overwriteSchema", "true").saveAsTable(SILVER_ENERGY)
+# energy_hourly = SMARD turned sideways (one row per hour) plus the weather averaged across
+# the cities. It is rebuilt in full each run from the two silver tables (small and fast).
+energy = join_weather(pivot_energy(spark.table(SILVER_SMARD)), average_weather(spark.table(SILVER_WEATHER)))
+(
+    energy.withColumn("_updated_at", F.current_timestamp())
+    .write.format("delta")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable(SILVER_ENERGY)
+)
 
 # COMMAND ----------
 
@@ -117,6 +123,7 @@ checks = {
     "weather_hourly_rows": spark.table(SILVER_WEATHER).count(),
     "weather_duplicate_keys": spark.table(SILVER_WEATHER).groupBy("city", "ts_utc").count().filter("count > 1").count(),
     "energy_hourly_rows": spark.table(SILVER_ENERGY).count(),
+    "energy_hours_with_weather": spark.table(SILVER_ENERGY).filter("weather_cities > 0").count(),
 }
 print(checks)
 assert checks["smard_duplicate_keys"] == 0 and checks["weather_duplicate_keys"] == 0, "duplicate hours in silver"

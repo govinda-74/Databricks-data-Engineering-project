@@ -181,3 +181,36 @@ def pivot_energy(smard_hourly: DataFrame) -> DataFrame:
         # True when every generation source has a value for this hour.
         .withColumn("is_complete", published == len(GENERATION_SOURCES))
     )
+
+
+# Weather measures averaged across the cities, and their names in energy_hourly (with units).
+WEATHER_AVERAGES = {
+    "temperature": "avg_temperature_c",
+    "wind_speed": "avg_wind_speed_kmh",
+    "cloud_cover": "avg_cloud_cover_pct",
+    "sunshine": "avg_sunshine_min",
+    "solar": "avg_solar_kwh_m2",
+    "precipitation": "avg_precipitation_mm",
+}
+
+
+def average_weather(weather_hourly: DataFrame) -> DataFrame:
+    """One row per hour: each weather measure averaged across the cities that reported it.
+
+    `avg` skips missing values, so a city with no wind reading does not pull the average down.
+    `weather_cities` says how many cities sent any weather for that hour.
+    """
+    return weather_hourly.groupBy("ts_utc").agg(
+        *[F.avg(src).alias(dst) for src, dst in WEATHER_AVERAGES.items()],
+        F.countDistinct("city").alias("weather_cities"),
+    )
+
+
+def join_weather(energy_hourly: DataFrame, weather_avg: DataFrame) -> DataFrame:
+    """Add the averaged weather to each energy hour, matched on the exact UTC hour.
+
+    A left join keeps every energy hour; hours without weather get nulls and weather_cities 0.
+    """
+    return energy_hourly.join(weather_avg, on="ts_utc", how="left").withColumn(
+        "weather_cities", F.coalesce(F.col("weather_cities"), F.lit(0))
+    )
