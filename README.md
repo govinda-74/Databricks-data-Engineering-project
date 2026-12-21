@@ -10,6 +10,8 @@ loads German electricity prices and generation (SMARD) and weather (Bright Sky).
 | `setup/01_unity_catalog_setup.sql` | Creates the `energy` catalog, schemas and landing volume |
 | `download_data.py` | Downloads raw data into a local `landing/` folder (not committed) |
 | `src/ingest/bronze_autoloader.py` | Auto Loader notebook: landing volume to bronze tables |
+| `src/sql/` | Gold: star schema and answer tables (SQL notebooks), see `docs/gold-layer.md` |
+| `dashboards/` | AI/BI dashboard definition |
 | `databricks.yml` | Bundle config for deploying with the Databricks CLI |
 | `docs/` | Project plan and data source guide |
 

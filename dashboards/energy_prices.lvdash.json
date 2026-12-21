@@ -1,0 +1,746 @@
+{
+  "datasets": [
+    {
+      "name": "market",
+      "displayName": "Market hourly",
+      "queryLines": [
+        "SELECT date, hour_berlin, price_eur_mwh, renewable_share, renewable_band,\n",
+        "  CASE WHEN renewable_share < 0.3 THEN price_eur_mwh END AS price_low_renewables,\n",
+        "  CASE WHEN renewable_share >= 0.6 THEN price_eur_mwh END AS price_high_renewables,\n",
+        "  CASE WHEN price_eur_mwh < 0 THEN 1 ELSE 0 END AS is_negative_price,\n",
+        "  CASE WHEN wind_speed_kmh < 8 THEN 'Under 8 km/h' WHEN wind_speed_kmh < 12 THEN '8-12 km/h'\n",
+        "       WHEN wind_speed_kmh < 16 THEN '12-16 km/h' WHEN wind_speed_kmh >= 16 THEN '16 km/h and over' END AS wind_band,\n",
+        "  CASE WHEN hour_berlin NOT BETWEEN 10 AND 14 THEN NULL\n",
+        "       WHEN sunshine_min < 5 THEN 'Under 5 min/h' WHEN sunshine_min < 20 THEN '5-20 min/h'\n",
+        "       WHEN sunshine_min >= 20 THEN '20 min/h and over' END AS midday_sun_band\n",
+        "FROM market_hourly\n",
+        "WHERE price_eur_mwh IS NOT NULL\n",
+        "ORDER BY date, hour_berlin\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# What drives German electricity prices?"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "subtitle",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Hourly day-ahead prices next to renewable generation and weather. These charts show what moves together; they do not prove cause. Data: Bundesnetzagentur | SMARD.de (CC BY 4.0), Deutscher Wetterdienst via Bright Sky (CC BY 4.0)."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-avg",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "market",
+                  "fields": [
+                    {
+                      "name": "avg(price_eur_mwh)",
+                      "expression": "AVG(`price_eur_mwh`)"
+                    },
+                    {
+                      "name": "daily(date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `date`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(price_eur_mwh)",
+                  "displayName": "Average price (EUR/MWh)",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "period": {
+                  "fieldName": "daily(date)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average price (EUR/MWh)",
+                "showDescription": true,
+                "description": "All hours with a published price"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-low",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "market",
+                  "fields": [
+                    {
+                      "name": "avg(price_low_renewables)",
+                      "expression": "AVG(`price_low_renewables`)"
+                    },
+                    {
+                      "name": "daily(date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `date`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(price_low_renewables)",
+                  "displayName": "Price when renewables are scarce",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "period": {
+                  "fieldName": "daily(date)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Price when renewables are scarce",
+                "showDescription": true,
+                "description": "EUR/MWh, renewable share under 30%"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-high",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "market",
+                  "fields": [
+                    {
+                      "name": "avg(price_high_renewables)",
+                      "expression": "AVG(`price_high_renewables`)"
+                    },
+                    {
+                      "name": "daily(date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `date`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(price_high_renewables)",
+                  "displayName": "Price when renewables are strong",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "period": {
+                  "fieldName": "daily(date)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Price when renewables are strong",
+                "showDescription": true,
+                "description": "EUR/MWh, renewable share 60% or more"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-neg",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "market",
+                  "fields": [
+                    {
+                      "name": "sum(is_negative_price)",
+                      "expression": "SUM(`is_negative_price`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(is_negative_price)",
+                  "displayName": "Hours with a negative price",
+                  "format": {
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Hours with a negative price",
+                "showDescription": true,
+                "description": "Happens when supply is far above demand"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "daily-price-share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "market",
+                  "fields": [
+                    {
+                      "name": "daily(date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `date`)"
+                    },
+                    {
+                      "name": "avg(price_eur_mwh)",
+                      "expression": "AVG(`price_eur_mwh`)"
+                    },
+                    {
+                      "name": "avg(renewable_share)",
+                      "expression": "AVG(`renewable_share`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "combo",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(date)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Day"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "primary": {
+                    "fields": [
+                      {
+                        "fieldName": "avg(price_eur_mwh)",
+                        "displayName": "Average price (EUR/MWh)",
+                        "format": {
+                          "type": "number-plain",
+                          "decimalPlaces": {
+                            "type": "max",
+                            "places": 0
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "secondary": {
+                    "fields": [
+                      {
+                        "fieldName": "avg(renewable_share)",
+                        "displayName": "Renewable share",
+                        "format": {
+                          "type": "number-percent",
+                          "decimalPlaces": {
+                            "type": "max",
+                            "places": 0
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Daily price and renewable share",
+                "showDescription": true,
+                "description": "Bars: average price (left axis). Line: renewable share of generation (right axis). A missing bar means SMARD published no price for that day."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "price-by-share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "market",
+                  "fields": [
+                    {
+                      "name": "renewable_band",
+                      "expression": "`renewable_band`"
+                    },
+                    {
+                      "name": "avg(price_eur_mwh)",
+                      "expression": "AVG(`price_eur_mwh`)"
+                    },
+                    {
+                      "name": "count(price_eur_mwh)",
+                      "expression": "COUNT(`price_eur_mwh`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "filters": [
+                    {
+                      "expression": "`renewable_band` IS NOT NULL"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "renewable_band",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Under 20%",
+                        "20-30%",
+                        "30-40%",
+                        "40-50%",
+                        "50-60%",
+                        "60% and over"
+                      ]
+                    }
+                  },
+                  "axis": {
+                    "title": "Renewable share"
+                  },
+                  "displayName": "Renewable share"
+                },
+                "y": {
+                  "fieldName": "avg(price_eur_mwh)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Average price (EUR/MWh)",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "count(price_eur_mwh)",
+                    "displayName": "Hours in this group"
+                  }
+                ],
+                "label": {
+                  "show": true
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#0072B2"
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average price by renewable share",
+                "showDescription": true,
+                "description": "EUR/MWh. Share of all generation in that hour"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "price-by-wind",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "market",
+                  "fields": [
+                    {
+                      "name": "wind_band",
+                      "expression": "`wind_band`"
+                    },
+                    {
+                      "name": "avg(price_eur_mwh)",
+                      "expression": "AVG(`price_eur_mwh`)"
+                    },
+                    {
+                      "name": "count(price_eur_mwh)",
+                      "expression": "COUNT(`price_eur_mwh`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "filters": [
+                    {
+                      "expression": "`wind_band` IS NOT NULL"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "wind_band",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Under 8 km/h",
+                        "8-12 km/h",
+                        "12-16 km/h",
+                        "16 km/h and over"
+                      ]
+                    }
+                  },
+                  "axis": {
+                    "title": "Wind speed"
+                  },
+                  "displayName": "Wind speed"
+                },
+                "y": {
+                  "fieldName": "avg(price_eur_mwh)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Average price (EUR/MWh)",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "count(price_eur_mwh)",
+                    "displayName": "Hours in this group"
+                  }
+                ],
+                "label": {
+                  "show": true
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#009E73"
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average price by wind speed",
+                "showDescription": true,
+                "description": "EUR/MWh. Wind averaged over 6 cities"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 11,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "price-by-sun",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "market",
+                  "fields": [
+                    {
+                      "name": "midday_sun_band",
+                      "expression": "`midday_sun_band`"
+                    },
+                    {
+                      "name": "avg(price_eur_mwh)",
+                      "expression": "AVG(`price_eur_mwh`)"
+                    },
+                    {
+                      "name": "count(price_eur_mwh)",
+                      "expression": "COUNT(`price_eur_mwh`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "filters": [
+                    {
+                      "expression": "`midday_sun_band` IS NOT NULL"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "midday_sun_band",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Under 5 min/h",
+                        "5-20 min/h",
+                        "20 min/h and over"
+                      ]
+                    }
+                  },
+                  "axis": {
+                    "title": "Midday sunshine"
+                  },
+                  "displayName": "Midday sunshine"
+                },
+                "y": {
+                  "fieldName": "avg(price_eur_mwh)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Average price (EUR/MWh)",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "count(price_eur_mwh)",
+                    "displayName": "Hours in this group"
+                  }
+                ],
+                "label": {
+                  "show": true
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#E69F00"
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average price by midday sunshine",
+                "showDescription": true,
+                "description": "EUR/MWh, only 10:00 to 15:00, so night hours do not distort it"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 11,
+            "width": 4,
+            "height": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "filters",
+      "displayName": "Filters",
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter-date",
+            "queries": [
+              {
+                "name": "q_date",
+                "query": {
+                  "datasetName": "market",
+                  "fields": [
+                    {
+                      "name": "date",
+                      "expression": "`date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "date",
+                    "displayName": "Date",
+                    "queryName": "q_date"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Date range"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#FCFCFC",
+        "dark": "#1F272D"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "widgetBorderColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "fontColor": {
+        "light": "#11171C",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#2272B4",
+        "dark": "#8ACAFF"
+      },
+      "visualizationColors": [
+        "#0072B2",
+        "#E69F00",
+        "#009E73",
+        "#CC79A7",
+        "#D55E00"
+      ],
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}

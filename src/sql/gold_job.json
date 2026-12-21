@@ -1,0 +1,19 @@
+{
+  "run_name": "gold star schema and marts (one-time)",
+  "tasks": [
+    {
+      "task_key": "star_schema",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/govinda7it@gmail.com/energy-pipeline/src/sql/gold_star_schema",
+        "base_parameters": {"silver_schema": "energy.silver_lakeflow"}
+      }
+    },
+    {
+      "task_key": "marts",
+      "depends_on": [{"task_key": "star_schema"}],
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/govinda7it@gmail.com/energy-pipeline/src/sql/gold_marts"
+      }
+    }
+  ]
+}
