@@ -41,6 +41,9 @@ def ingest(source: str, table: str) -> None:
         .option("cloudFiles.format", "json")
         .option("multiLine", "true")  # each file is one JSON document
         .option("cloudFiles.inferColumnTypes", "true")
+        # The downloader rewrites the newest SMARD week (and the last weather days) in place.
+        # Without this, Auto Loader would skip a file it has seen before, even if it changed.
+        .option("cloudFiles.allowOverwrites", "true")
         .option("cloudFiles.schemaLocation", f"{CHECKPOINTS}/{source}/schema")
         .load(f"{LANDING}/{source}/")
         .withColumn("_source_file", F.col("_metadata.file_path"))
