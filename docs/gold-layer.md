@@ -95,7 +95,7 @@ Read these with care: this is three weeks of one December, the averages are pull
 
 ## Dashboard
 
-"German electricity prices: weather and renewables", built from `dashboards/energy_prices.lvdash.json`. It has a date filter, four headline numbers and four charts. It is published without shared credentials, so a viewer needs their own access to `energy.gold`.
+"German electricity prices: weather and renewables", built from `dashboards/energy_prices.lvdash.json`. It has a date filter, four headline numbers for the chosen period and five charts (price per day, renewable share per day, and price by renewable share, wind and midday sunshine). It is published without shared credentials, so a viewer needs their own access to `energy.gold`.
 
 ## How to run it
 
