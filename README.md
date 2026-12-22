@@ -19,11 +19,12 @@ proof of cause. Details: [docs/gold-layer.md](docs/gold-layer.md).
 | `src/ingest/bronze_autoloader.py` | Auto Loader notebook: landing volume to bronze tables |
 | `src/sql/` | Gold: star schema and answer tables (SQL notebooks), see `docs/gold-layer.md` |
 | `dashboards/` | AI/BI dashboard definition |
+| `resources/energy_job.yml` | The daily job (06:00 German time): download, bronze, silver, gold, dashboard. See `docs/orchestration.md` |
 | `databricks.yml` | Bundle config for deploying with the Databricks CLI |
 | `docs/` | Project plan and data source guide |
 
-The raw files the pipeline was built with are in `landing/`. To refresh them,
-run `download_data.py` and upload the folder to `/Volumes/energy/bronze/landing/`.
+The raw files the pipeline was built with are in `landing/`. New data no longer needs a
+manual download: the daily job fetches it straight into `/Volumes/energy/bronze/landing/`.
 
 ## Data sources and licences
 

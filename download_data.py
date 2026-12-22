@@ -60,17 +60,27 @@ def get_json(url, params=None):
     resp.raise_for_status()
 
 
+def save_if_changed(target: Path, data):
+    """Write the file only when its content is new, so Auto Loader does not reload unchanged files."""
+    text = json.dumps(data)
+    if target.exists() and target.read_text() == text:
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text)
+
+
 def download_smard(out: Path, weeks: int):
     for name, (fid, region) in SMARD_SERIES.items():
         index = get_json(f"{SMARD_BASE}/{fid}/{region}/index_hour.json")
         for ts in index["timestamps"][-weeks:]:
             target = out / "smard" / name / f"{ts}.json"
-            is_latest = ts == index["timestamps"][-1]
-            if target.exists() and not is_latest:  # old weeks are complete; refresh only the latest
+            # The last 2 weeks can still change. Refreshing only the newest one would miss the
+            # final days of a week, because a new week's file appears before the old one is full.
+            is_recent = ts in index["timestamps"][-2:]
+            if target.exists() and not is_recent:
                 continue
             data = get_json(f"{SMARD_BASE}/{fid}/{region}/{fid}_{region}_hour_{ts}.json")
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(json.dumps(data))
+            save_if_changed(target, data)
             time.sleep(0.2)
         print(f"smard {name}: done")
 
@@ -89,8 +99,7 @@ def download_weather(out: Path, days: int):
                 "last_date": (day + timedelta(days=1)).isoformat(),
                 "tz": "UTC",
             })
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(json.dumps(data))
+            save_if_changed(target, data)
             time.sleep(0.2)
         print(f"weather {city}: done")
 

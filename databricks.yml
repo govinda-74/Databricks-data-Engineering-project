@@ -1,12 +1,46 @@
 # Declarative Automation Bundle (formerly Databricks Asset Bundle) config.
-# It tells the Databricks CLI which workspace this project deploys to.
-# Jobs and pipelines get added under `resources:` in later steps.
+# It tells the Databricks CLI which workspace this project deploys to and what to create there.
 bundle:
   name: energy-pipeline
 
+include:
+  - resources/*.yml
+
+# Only the code is uploaded, not the raw data or the documents.
+sync:
+  exclude:
+    - landing/**
+    - docs/**
+    - dashboards/**
+
+variables:
+  silver_pipeline_id:
+    description: The energy_silver_pipeline (settings in src/pipelines/silver_pipeline_settings.json)
+    default: df42ff15-67c4-41e9-bebc-db27fac6da10
+  dashboard_id:
+    description: The published dashboard "German electricity prices, weather and renewables"
+    default: 01f1fd8125741bdf83cb9abd65f15782
+  warehouse_id:
+    description: Serverless Starter Warehouse
+    default: 7217046c870b6b2e
+  schedule_status:
+    description: UNPAUSED runs the job every day, PAUSED only when started by hand
+    default: PAUSED
+
 targets:
+  # For trying out changes: the job gets a "[dev ...]" name and never runs by itself.
+  # It still writes to the same tables, because Free Edition has one workspace and one copy of the data.
   dev:
     mode: development
     default: true
     workspace:
       host: https://dbc-3628c14d-46c4.cloud.databricks.com
+
+  # The real daily job.
+  prod:
+    mode: production
+    workspace:
+      host: https://dbc-3628c14d-46c4.cloud.databricks.com
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schedule_status: UNPAUSED
