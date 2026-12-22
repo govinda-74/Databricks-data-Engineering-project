@@ -62,7 +62,7 @@ where `silver_submit.json` has one `notebook_task` pointing at that path (no clu
 
 ## Lakeflow pipeline version
 
-`src/pipelines/silver_pipeline.py` builds the same three tables as a **Lakeflow Spark Declarative Pipeline** named `energy_silver_pipeline` (serverless, triggered, settings in `src/pipelines/silver_pipeline_settings.json`). It writes to its own schema, `energy.silver_lakeflow`. The notebook keeps writing to `energy.silver`; both versions are kept on purpose (decided 21 Dec 2026), so the two approaches can be compared side by side.
+`src/pipelines/silver_pipeline.py` builds the same three tables as a **Lakeflow Spark Declarative Pipeline** named `energy_silver_pipeline` (serverless, triggered, settings in `resources/silver_pipeline.yml`). It writes to its own schema, `energy.silver_lakeflow`. The notebook keeps writing to `energy.silver`; both versions are kept on purpose (decided 21 Dec 2026), so the two approaches can be compared side by side.
 
 In a notebook you say *how* to do each step. In a pipeline you *declare* what each table should contain, and Databricks works out the order, remembers which bronze rows it has already read, and records data quality numbers on every run.
 
@@ -102,7 +102,7 @@ Never pass `--full-refresh` unless you mean to rebuild the tables from scratch.
 
 The transformation functions live in `src/silver/silver_functions.py`; the notebook imports them, and `tests/test_silver_functions.py` checks them with tiny hand-made tables (15 tests: both clock changes, unpublished hours, re-downloaded weeks, the weather midnight repeat, empty weather rows, renewable share, weather averaging and the join).
 
-They run on Databricks, so nothing needs installing on the PC. `tests/run_tests` (a notebook) installs pytest for its own session only and runs every test.
+GitHub runs them on every change (see [ci-cd.md](ci-cd.md)). They can also run on Databricks, so nothing needs installing on the PC. `tests/run_tests` (a notebook) installs pytest for its own session only and runs every test.
 
 - **In the workspace:** Workspace → Users → your email → energy-pipeline → tests → `run_tests` → **Run all**. The last cell prints PASSED or FAILED for each test.
 - **From PowerShell** in `D:\databricks\energy-pipeline`:

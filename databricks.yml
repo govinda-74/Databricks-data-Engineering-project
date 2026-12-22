@@ -15,7 +15,7 @@ sync:
 
 variables:
   silver_pipeline_id:
-    description: The energy_silver_pipeline (settings in src/pipelines/silver_pipeline_settings.json)
+    description: The energy_silver_pipeline (defined for prod in resources/silver_pipeline.yml)
     default: df42ff15-67c4-41e9-bebc-db27fac6da10
   dashboard_id:
     description: The published dashboard "German electricity prices, weather and renewables"
@@ -44,3 +44,4 @@ targets:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
     variables:
       schedule_status: UNPAUSED
+      silver_pipeline_id: ${resources.pipelines.energy_silver.id}

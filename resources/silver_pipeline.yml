@@ -1,0 +1,26 @@
+# The Lakeflow pipeline that turns bronze into silver (code: src/pipelines/silver_pipeline.py).
+#
+# It is only in the prod target. A second copy cannot write to the same tables, so the dev
+# target keeps using the real pipeline through the silver_pipeline_id variable.
+targets:
+  prod:
+    resources:
+      pipelines:
+        energy_silver:
+          name: energy_silver_pipeline
+          catalog: energy
+          schema: silver_lakeflow
+          serverless: true
+          continuous: false
+          channel: CURRENT
+          root_path: ../src/silver # so the pipeline can import silver_functions
+          libraries:
+            - file:
+                path: ../src/pipelines/silver_pipeline.py
+          configuration:
+            spark.sql.session.timeZone: UTC
+            pipelines.numUpdateRetryAttempts: "0"
+            pipelines.maxFlowRetryAttempts: "0"
+          lifecycle:
+            # Deleting a pipeline deletes its tables, so a deployment may never do that.
+            prevent_destroy: true

@@ -20,7 +20,7 @@ args = parser.parse_args()
 
 me = subprocess.run(
     ["databricks", "current-user", "me", "--profile", args.profile, "--output", "json"],
-    capture_output=True, text=True, encoding="utf-8",
+    check=False, capture_output=True, text=True, encoding="utf-8",
 )
 if me.returncode != 0:
     sys.exit(me.stderr)
@@ -31,4 +31,5 @@ if args.dry_run:
     print(job)
 else:
     # Waits until the job is finished. A failed job gives a failed exit code.
-    sys.exit(subprocess.run(["databricks", "jobs", "submit", "--json", job, "--profile", args.profile]).returncode)
+    command = ["databricks", "jobs", "submit", "--json", job, "--profile", args.profile]
+    sys.exit(subprocess.run(command, check=False).returncode)

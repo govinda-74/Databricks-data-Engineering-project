@@ -3,6 +3,7 @@
 from datetime import date, datetime, timezone
 
 import pytest
+from pyspark.sql import functions as F
 from silver_functions import (
     GENERATION_SOURCES,
     add_time_columns,
@@ -13,7 +14,6 @@ from silver_functions import (
     keep_latest,
     pivot_energy,
 )
-from pyspark.sql import functions as F
 
 HOUR_MS = 3_600_000
 # 2026-12-01 00:00 UTC in epoch milliseconds

@@ -1,5 +1,7 @@
 # Databricks Data Engineering Project: German energy pipeline
 
+[![CI](https://github.com/govinda-74/Databricks-data-Engineering-project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/govinda-74/Databricks-data-Engineering-project/actions/workflows/ci.yml)
+
 A medallion (bronze / silver / gold) pipeline on Databricks Free Edition that
 loads German electricity prices and generation (SMARD) and weather (Bright Sky).
 
@@ -22,6 +24,9 @@ proof of cause. Details: [docs/gold-layer.md](docs/gold-layer.md).
 | `resources/masks.sql`, `resources/grants.sql` | Column masks, row filter and access rights |
 | `dashboards/` | AI/BI dashboard definition |
 | `resources/energy_job.yml` | The daily job (06:00 German time): download, bronze, silver, gold, dashboard. See `docs/orchestration.md` |
+| `resources/silver_pipeline.yml` | The Lakeflow pipeline that builds silver |
+| `.github/workflows/ci.yml`, `ci/` | Tests every change and deploys `main` to Databricks, see `docs/ci-cd.md` |
+| `src/perf/` | Speed measurements and Delta features, see `docs/performance.md` |
 | `submit_job.py` | Starts one of the `*_job.json` files as a one-time job, filling in your user name |
 | `databricks.yml` | Bundle config for deploying with the Databricks CLI |
 | `docs/` | Project plan and data source guide |

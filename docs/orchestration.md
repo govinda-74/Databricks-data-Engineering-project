@@ -42,5 +42,8 @@ databricks bundle run energy_daily -t prod --profile free-edition
 The first command sends changes in the code or the job to Databricks. The second starts a run right now.
 To pause the daily run, set `schedule_status: PAUSED` under `prod` in `databricks.yml` and deploy again.
 
-The silver pipeline still reads its code from `/Workspace/Users/<you>/energy-pipeline/src/`, not from the bundle.
-After changing `src/silver/` or `src/pipelines/`, upload those files there too. Phase 7 moves the pipeline into the bundle.
+Normally you need neither: GitHub deploys every change of `main` by itself, see [ci-cd.md](ci-cd.md).
+The silver pipeline is part of the deployment too (`resources/silver_pipeline.yml`).
+
+The one-time jobs (`*_job.json`) still read their code from `/Workspace/Users/<you>/energy-pipeline/`.
+Upload changed files there before starting one of them.
