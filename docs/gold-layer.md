@@ -74,28 +74,30 @@ erDiagram
 
 The rolling price needs at least 144 of the last 168 hours, otherwise it is left empty.
 
-## Results on the sample data (30 Nov to 21 Dec 2026)
+## Results (18 Nov 2024 to 23 Dec 2026)
 
-| Renewable share | Hours | Average price (EUR/MWh) | Median |
-|---|---|---|---|
-| Under 20% | 71 | 383 | 290 |
-| 20-30% | 34 | 433 | 344 |
-| 30-40% | 69 | 258 | 253 |
-| 40-50% | 92 | 212 | 198 |
-| 50-60% | 118 | 183 | 183 |
-| 60% and over | 87 | 151 | 147 |
+| Renewable share | Hours | Average price (EUR/MWh) |
+|---|---|---|
+| Under 20% | 250 | 276 |
+| 20-30% | 1,581 | 179 |
+| 30-40% | 2,398 | 151 |
+| 40-50% | 3,050 | 138 |
+| 50-60% | 3,095 | 121 |
+| 60% and over | 7,944 | 63 |
 
-- Hours with little wind (under 8 km/h) averaged 369 EUR/MWh; hours with 16 km/h or more averaged 175.
-- At midday, sunnier hours were cheaper (282 down to 192), but the sunniest group has only 10 hours and was also windier, so this is weak evidence.
-- No hour had a negative price.
+- **Wind:** hours with little wind (under 8 km/h) averaged 141 EUR/MWh; hours with 16 km/h or more averaged 59.
+- **Midday sun:** between 10:00 and 15:00, hours with under 5 minutes of sun averaged 144 EUR/MWh; hours with 20 minutes or more averaged 47.
+- **Negative prices:** 1,054 hours had a price below zero.
 
-Read these with care: this is three weeks of one December, the averages are pulled up by 3 and 4 December (up to 937 EUR/MWh), and demand is not in the data. The charts show what moves together, not proof of cause.
+The charts show what moves together, not proof of cause: demand is not in the data, and wind, sun and season overlap.
 
 **Gap in the source:** SMARD's file has no prices for 19 December 2026, so that day has no price in gold.
 
 ## Dashboard
 
-"German electricity prices: weather and renewables", built from `dashboards/energy_prices.lvdash.json`. It has a date filter, four headline numbers for the chosen period and five charts (price per day, renewable share per day, and price by renewable share, wind and midday sunshine). It is published without shared credentials, so a viewer needs their own access to `energy.gold`.
+![Dashboard](images/dashboard.png)
+
+"German electricity prices: weather and renewables", saved in `dashboards/energy_prices.lvdash.json`. It has a date filter, four headline numbers for the chosen period, and six charts: price and renewable share over time (each day plus the 7-day average), a heatmap of price by hour and month, and price by renewable share, wind and midday sun. It is published with shared data permissions: people it is shared with see the data through the owner's access and need none of their own to `energy.gold`.
 
 ## How to run it
 

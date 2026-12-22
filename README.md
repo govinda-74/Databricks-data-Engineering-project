@@ -3,6 +3,13 @@
 A medallion (bronze / silver / gold) pipeline on Databricks Free Edition that
 loads German electricity prices and generation (SMARD) and weather (Bright Sky).
 
+![Dashboard: German electricity prices next to renewable share, wind and sun](docs/images/dashboard.png)
+
+**What the data shows (18 Nov 2024 to 23 Dec 2026):** the average day-ahead price
+falls from 276 EUR/MWh in hours when renewables make up under 20% of generation to
+63 EUR/MWh when they make up 60% or more. The charts show what moves together, not
+proof of cause. Details: [docs/gold-layer.md](docs/gold-layer.md).
+
 ## Layout
 
 | Path | What it is |
