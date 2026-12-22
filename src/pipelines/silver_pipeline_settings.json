@@ -6,11 +6,11 @@
   "continuous": false,
   "development": true,
   "channel": "CURRENT",
-  "root_path": "/Workspace/Users/govinda7it@gmail.com/energy-pipeline/src/silver",
+  "root_path": "/Workspace/Users/<you>/energy-pipeline/src/silver",
   "configuration": {
     "spark.sql.session.timeZone": "UTC",
     "pipelines.numUpdateRetryAttempts": "0",
     "pipelines.maxFlowRetryAttempts": "0"
   },
-  "libraries": [{"file": {"path": "/Workspace/Users/govinda7it@gmail.com/energy-pipeline/src/pipelines/silver_pipeline.py"}}]
+  "libraries": [{"file": {"path": "/Workspace/Users/<you>/energy-pipeline/src/pipelines/silver_pipeline.py"}}]
 }

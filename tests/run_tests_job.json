@@ -4,7 +4,7 @@
     {
       "task_key": "tests",
       "notebook_task": {
-        "notebook_path": "/Workspace/Users/govinda7it@gmail.com/energy-pipeline/tests/run_tests"
+        "notebook_path": "/Workspace/Users/<you>/energy-pipeline/tests/run_tests"
       }
     }
   ]

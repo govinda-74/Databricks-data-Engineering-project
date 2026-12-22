@@ -22,6 +22,7 @@ proof of cause. Details: [docs/gold-layer.md](docs/gold-layer.md).
 | `resources/masks.sql`, `resources/grants.sql` | Column masks, row filter and access rights |
 | `dashboards/` | AI/BI dashboard definition |
 | `resources/energy_job.yml` | The daily job (06:00 German time): download, bronze, silver, gold, dashboard. See `docs/orchestration.md` |
+| `submit_job.py` | Starts one of the `*_job.json` files as a one-time job, filling in your user name |
 | `databricks.yml` | Bundle config for deploying with the Databricks CLI |
 | `docs/` | Project plan and data source guide |
 
@@ -38,6 +39,10 @@ personal data can be handled in Unity Catalog:
 - A row filter shows people only the customers of their own region.
 - `dim_customer` keeps every change of tariff or address (SCD Type 2).
 - Analysts can read gold only, never the raw data.
+
+![Lineage graph: silver customers feeds dim_customer, which feeds fact_consumption_daily](docs/images/lineage.png)
+
+*Unity Catalog records by itself how the tables feed each other. Owner names are removed from the picture.*
 
 Details: [docs/gdpr.md](docs/gdpr.md).
 

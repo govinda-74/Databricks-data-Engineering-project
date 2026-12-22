@@ -13,6 +13,10 @@ flowchart LR
     C --> D
 ```
 
+The same flow as recorded by Unity Catalog (lineage graph, owner names removed):
+
+![Lineage graph: silver customers feeds dim_customer, which feeds fact_consumption_daily](images/lineage.png)
+
 ## 1. Hiding emails: salted SHA-256
 
 A hash turns an email into 64 letters and digits that cannot be turned back. The same email always gives
@@ -81,7 +85,7 @@ the owner can always open their own tables. The list of grants shows gold only.
 It is not part of the daily job, because the fake data does not change. From PowerShell in `D:\databricks\energy-pipeline`:
 
 ```
-databricks jobs submit --json "@src/gdpr/gdpr_job.json" --profile free-edition
+python submit_job.py src/gdpr/gdpr_job.json
 ```
 
 Running it again changes nothing in the history. The files must first be in

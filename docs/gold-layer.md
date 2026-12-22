@@ -104,5 +104,5 @@ The charts show what moves together, not proof of cause: demand is not in the da
 Upload the two notebooks to `/Workspace/Users/<you>/energy-pipeline/src/sql/`, then from PowerShell in `D:\databricks\energy-pipeline`:
 
 ```
-databricks jobs submit --json "@src/sql/gold_job.json" --profile free-edition
+python submit_job.py src/sql/gold_job.json
 ```

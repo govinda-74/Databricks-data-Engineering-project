@@ -4,7 +4,7 @@
     {
       "task_key": "star_schema",
       "notebook_task": {
-        "notebook_path": "/Workspace/Users/govinda7it@gmail.com/energy-pipeline/src/sql/gold_star_schema",
+        "notebook_path": "/Workspace/Users/<you>/energy-pipeline/src/sql/gold_star_schema",
         "base_parameters": {"silver_schema": "energy.silver_lakeflow"}
       }
     },
@@ -12,7 +12,7 @@
       "task_key": "marts",
       "depends_on": [{"task_key": "star_schema"}],
       "notebook_task": {
-        "notebook_path": "/Workspace/Users/govinda7it@gmail.com/energy-pipeline/src/sql/gold_marts"
+        "notebook_path": "/Workspace/Users/<you>/energy-pipeline/src/sql/gold_marts"
       }
     }
   ]

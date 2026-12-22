@@ -108,7 +108,7 @@ They run on Databricks, so nothing needs installing on the PC. `tests/run_tests`
 - **From PowerShell** in `D:\databricks\energy-pipeline`:
 
   ```
-  databricks jobs submit --json "@tests/run_tests_job.json" --profile free-edition
+  python submit_job.py tests/run_tests_job.json
   ```
 
   It ends with `SUCCESS` when all tests pass. Change a test or function locally? Upload it first, e.g.
