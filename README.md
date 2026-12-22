@@ -18,6 +18,8 @@ proof of cause. Details: [docs/gold-layer.md](docs/gold-layer.md).
 | `download_data.py` | Downloads raw data into a local `landing/` folder (not committed) |
 | `src/ingest/bronze_autoloader.py` | Auto Loader notebook: landing volume to bronze tables |
 | `src/sql/` | Gold: star schema and answer tables (SQL notebooks), see `docs/gold-layer.md` |
+| `src/gdpr/` | Fake customers, email hashing and customer history, see `docs/gdpr.md` |
+| `resources/masks.sql`, `resources/grants.sql` | Column masks, row filter and access rights |
 | `dashboards/` | AI/BI dashboard definition |
 | `resources/energy_job.yml` | The daily job (06:00 German time): download, bronze, silver, gold, dashboard. See `docs/orchestration.md` |
 | `databricks.yml` | Bundle config for deploying with the Databricks CLI |
@@ -25,6 +27,19 @@ proof of cause. Details: [docs/gold-layer.md](docs/gold-layer.md).
 
 The raw files the pipeline was built with are in `landing/`. New data no longer needs a
 manual download: the daily job fetches it straight into `/Volumes/energy/bronze/landing/`.
+
+## Privacy (GDPR / DSGVO)
+
+**The customer and smart meter data is fake**, made with the Faker library. It is there to show how
+personal data can be handled in Unity Catalog:
+
+- Emails are replaced by a salted SHA-256 hash. The salt is a Databricks secret, not in this repo.
+- Names and postal codes are masked unless the reader is in a special group.
+- A row filter shows people only the customers of their own region.
+- `dim_customer` keeps every change of tariff or address (SCD Type 2).
+- Analysts can read gold only, never the raw data.
+
+Details: [docs/gdpr.md](docs/gdpr.md).
 
 ## Data sources and licences
 

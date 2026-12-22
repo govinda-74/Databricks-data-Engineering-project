@@ -8,5 +8,5 @@ test = ["pytest", "pyspark>=4.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Lets tests `import silver_functions`, the same way the notebook does on Databricks.
-pythonpath = ["src/silver"]
+# Lets tests import silver_functions and gdpr_functions, the same way the notebooks do on Databricks.
+pythonpath = ["src/silver", "src/gdpr"]

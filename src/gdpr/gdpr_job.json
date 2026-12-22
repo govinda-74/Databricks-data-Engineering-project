@@ -1,0 +1,23 @@
+{
+  "run_name": "customer data and privacy rules (one-time)",
+  "tasks": [
+    {
+      "task_key": "generate_customers",
+      "notebook_task": {"notebook_path": "/Workspace/Users/govinda7it@gmail.com/energy-pipeline/src/gdpr/01_generate_customers"}
+    },
+    {
+      "task_key": "masks",
+      "notebook_task": {"notebook_path": "/Workspace/Users/govinda7it@gmail.com/energy-pipeline/resources/masks"}
+    },
+    {
+      "task_key": "build_customer_tables",
+      "depends_on": [{"task_key": "generate_customers"}, {"task_key": "masks"}],
+      "notebook_task": {"notebook_path": "/Workspace/Users/govinda7it@gmail.com/energy-pipeline/src/gdpr/02_build_customer_tables"}
+    },
+    {
+      "task_key": "grants",
+      "depends_on": [{"task_key": "build_customer_tables"}],
+      "notebook_task": {"notebook_path": "/Workspace/Users/govinda7it@gmail.com/energy-pipeline/resources/grants"}
+    }
+  ]
+}
