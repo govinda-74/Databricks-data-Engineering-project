@@ -1,6 +1,6 @@
 # Databricks energy market pipeline: project plan
 
-Dec 18, 2026 · @Gourav
+Dec 18, 2026 · Govinda
 
 ## Goal
 
