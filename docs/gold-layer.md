@@ -91,7 +91,7 @@ The rolling price needs at least 144 of the last 168 hours, otherwise it is left
 
 The charts show what moves together, not proof of cause: demand is not in the data, and wind, sun and season overlap.
 
-**Gap in the source:** SMARD's file has no prices for 19 December 2026, so that day has no price in gold.
+**Late prices:** SMARD had no prices for 19 December 2026 when these results were taken. They arrived later, and the daily job added them to gold.
 
 ## Dashboard
 
