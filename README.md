@@ -135,8 +135,8 @@ Wetterdaten des Deutschen Wetterdienstes, bereinigt und prüft sie und aktualisi
 ## Status
 
 The pipeline, the dashboard, the GDPR part and the automatic deployment are finished. The daily job has run
-by itself since 23 December 2026, and its first 7 scheduled runs all succeeded. Near-real-time streaming is planned and not built yet; today the data is
-refreshed once a day.
+by itself since 23 December 2026, and its first 7 scheduled runs all succeeded. The data is refreshed
+once a day.
 
 ## Run it
 

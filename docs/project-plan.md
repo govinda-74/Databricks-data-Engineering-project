@@ -12,7 +12,7 @@ When it is done, a recruiter or hiring manager should see:
 
 - A public GitHub repo with a clear README, an architecture diagram and a short German summary
 - Bronze, silver and gold Delta tables, governed in Unity Catalog
-- Scheduled jobs (weather hourly, prices daily) feeding streaming tables, with data quality checks
+- A scheduled daily job feeding streaming tables, with data quality checks
 - Unit tests and a GitHub Actions pipeline that deploys with Databricks Asset Bundles
 - A small dashboard with 3 or 4 charts that answer the question above
 
@@ -20,7 +20,7 @@ It is written for a beginner: each phase teaches one group of skills, and each e
 
 ## Architecture
 
-The pipeline follows the medallion pattern on Databricks Free Edition, with incremental hourly and daily jobs, Unity Catalog governance and GitHub-based deployment around it.
+The pipeline follows the medallion pattern on Databricks Free Edition, with an incremental daily job, Unity Catalog governance and GitHub-based deployment around it.
 
 *Diagram: Data flows left to right through bronze, silver and gold (architecture · 5 stages, 3 platform layers)*
 
@@ -48,15 +48,13 @@ Every one of the 17 skills has a concrete place in the project and a piece of ev
 | 14 | Performance tuning | Partition silver by date, compare a query before and after OPTIMIZE and Z-ORDER, note what the query profile shows | 7 | `docs/performance.md` with timings |
 | 15 | GDPR (DSGVO) | Synthetic customer and smart meter data (Faker): pseudonymize emails with salted SHA-256, mask names with a Unity Catalog column mask | 6 | `src/gdpr/`, `resources/masks.sql` |
 | 16 | Documentation | README with architecture diagram, setup steps, results and a German summary (Kurzfassung) | 8 | `README.md`, `docs/` |
-| 17 | Certification | Study for Databricks Certified Data Engineer Associate alongside phases 1 to 7; book the exam after phase 9 | all | Certificate on LinkedIn and in the README |
+| 17 | Certification | Study for Databricks Certified Data Engineer Associate alongside phases 1 to 7; book the exam after phase 8 | all | Certificate on LinkedIn and in the README |
 
 Skills 12 and 13 are stretch goals because the free edition runs on serverless compute in a Databricks-managed account, so you cannot attach your own Azure storage there.
 
-**Bonus skill, Structured Streaming (phase 9):** incremental streaming tables, watermarks for late data, continuous vs. triggered pipelines and a replayed live feed. It also gives you a strong interview topic: when streaming is worth its cost and when batch is enough. Evidence: `src/streaming/` and `docs/streaming.md`.
-
 ## Phases
 
-The work runs in 9 phases. Each one ends with a commit you can show, so the repo looks alive on GitHub from week 1.
+The work runs in 8 phases. Each one ends with a commit you can show, so the repo looks alive on GitHub from week 1.
 
 ### Phase 1: Setup and Databricks basics
 
@@ -134,28 +132,13 @@ The work runs in 9 phases. Each one ends with a commit you can show, so the repo
 
 **Deliverable:** a portfolio-ready repo.
 
-### Phase 9: Near-real-time streaming
-
-None of the sources push live events (SMARD publishes daily, weather updates hourly), so this phase builds the pipeline the streaming way: new data flows through incrementally within the hour, and a replay producer simulates a true live feed.
-
-- [ ] **Hourly polling:** split the job in two. A weather job runs every hour and drops new Bright Sky files into the volume; the SMARD job stays daily. If hourly runs use up the Free Edition daily quota, poll every 3 hours instead
-- [ ] **Bronze stays Auto Loader:** each run picks up only files it has not seen, using the same checkpoint, with `trigger(availableNow=True)`
-- [ ] **Silver and gold as streaming tables:** in the Lakeflow Declarative Pipeline, define silver as streaming tables that read bronze with `spark.readStream`, and gold aggregates as materialized views. Run the pipeline in triggered mode at the end of each polling job, so it costs nothing between runs
-- [ ] **Stateful streaming:** compute the hourly national weather average across stations with a 1-hour window and a 2-hour watermark, so late station readings are still counted and old state is dropped
-- [ ] **Replay producer (simulated live stream):** write `src/streaming/replay_producer.py`, which takes a past week of SMARD and weather data and writes one small JSON file per historical hour into `landing/replay/` every 10 seconds. Point a second Auto Loader source at that folder
-- [ ] **Live demo:** switch the pipeline to continuous mode for about 15 minutes while the producer runs, watch rows arrive in the pipeline graph and on the dashboard, record a short screen capture, then switch back to triggered mode to save quota
-- [ ] **Freshness metric:** add a gold view comparing event time with `_ingested_at`, and a dashboard tile showing data lag in minutes
-- [ ] Stretch: replace the file drop with a real message broker (Kafka on a free Confluent Cloud tier) and read it with Spark’s Kafka source
-
-**Deliverable:** `src/streaming/`, an hourly job, streaming tables in the pipeline graph, a screen capture of the replay demo, `docs/streaming.md` explaining batch vs. streaming trade-offs.
-
 ## Timeline
 
 At 8 to 10 hours a week the project takes about 9 weeks, with the certification exam about 2 weeks after.
 
-*Diagram: A portfolio-ready project in 9 weeks, exam about 2 weeks later (timeline · 9 phases over 9 weeks)*
+*Diagram: A portfolio-ready project in 9 weeks, exam about 2 weeks later (timeline · 8 phases over 9 weeks)*
 
-Bronze and silver take the longest because they are where most learning happens. Streaming comes last because it upgrades a pipeline that already works in batch. The daily job needs 7 clean days, so it runs in the background while you work on governance.
+Bronze and silver take the longest because they are where most learning happens. The daily job needs 7 clean days, so it runs in the background while you work on governance.
 
 ## Repository structure
 
@@ -166,7 +149,6 @@ energy-market-pipeline/
 ├── databricks.yml              # bundle: dev and prod targets
 ├── resources/
 │   ├── energy_job.yml          # daily job: SMARD ingest -> pipeline -> gold
-│   ├── weather_hourly_job.yml  # hourly job: weather ingest -> pipeline
 │   ├── silver_pipeline.yml     # declarative pipeline definition
 │   ├── grants.sql
 │   └── masks.sql
@@ -174,13 +156,12 @@ energy-market-pipeline/
 │   ├── ingest/                 # smard.py, weather.py
 │   ├── energy/                 # PySpark transformation functions
 │   ├── pipelines/              # streaming tables with expectations
-│   ├── streaming/              # replay_producer.py, watermark logic
 │   ├── sql/                    # gold_*.sql
 │   └── gdpr/                   # synthetic data, pseudonymization, SCD2
 ├── notebooks/                  # exploration and Delta feature demos
 ├── tests/                      # pytest unit tests
 ├── infra/terraform/            # stretch goal
-├── docs/                       # architecture, data model, performance, streaming, azure_mapping
+├── docs/                       # architecture, data model, performance, azure_mapping
 ├── .github/workflows/ci.yml
 └── README.md
 ```
@@ -193,7 +174,7 @@ Recruiters spend under a minute on a repo, so the README’s first screen has to
 
 - **Top of the README:** one sentence on the question, the architecture diagram, a dashboard screenshot, badges for CI and tests
 - **Results:** 2 or 3 findings with numbers from your own gold tables, for example how prices change on hours with high wind generation
-- **CV line:** “Built a near-real-time Databricks pipeline (PySpark, Structured Streaming, Delta Lake, Unity Catalog, Asset Bundles, GitHub Actions) on Bundesnetzagentur and DWD open data”
+- **CV line:** “Built an end-to-end Databricks pipeline (PySpark, Delta Lake, Unity Catalog, Asset Bundles, GitHub Actions) on Bundesnetzagentur and DWD open data”
 - **Interview story:** be ready to explain one bug you fixed (the daylight saving hour is a good one) and why you chose MERGE over append
 - **German:** a Kurzfassung in the README; even basic German in a summary signals effort to German employers
 
