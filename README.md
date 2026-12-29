@@ -7,7 +7,7 @@ prices and generation from the Bundesnetzagentur (SMARD) and weather from the De
 cleans and tests them, and refreshes a dashboard that shows how wind, sun and renewable energy relate
 to the price of power, hour by hour.
 
-**Author:** Govinda ([GitHub](https://github.com/govinda-74))
+**Author:** Govinda ([LinkedIn](https://www.linkedin.com/in/govindashaw74) · [GitHub](https://github.com/govinda-74))
 
 **Built with:** Databricks (Free Edition), PySpark, SQL, Delta Lake, Auto Loader, Lakeflow Declarative Pipelines,
 Lakeflow Jobs, Unity Catalog, Declarative Automation Bundles (Asset Bundles), GitHub Actions, pytest
