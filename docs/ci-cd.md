@@ -28,7 +28,7 @@ pull requests cannot use it, and the workflow hides the owner's email address in
 A service principal (a separate robot user) is the better choice in a company. Here it would get its own folder and so
 its own second copy of the job, so this project uses a token with limited rights instead.
 
-The token needs the scopes `jobs`, `pipelines`, `workspace` and `sql`. `sql` is for the late-data alert.
+The token needs the scopes `jobs`, `pipelines`, `workspace` and `alerts`. `alerts` is for the late-data warning.
 
 When the token expires, only `deploy` fails; the daily job keeps running. Make a new one and replace the secret.
 
