@@ -39,8 +39,8 @@ not in the data, and wind, sun and season overlap.* More in [docs/gold-layer.md]
 | Period covered | 766 days, 18,384 hours, no duplicate hours |
 | Sources | 12 SMARD series (price and 11 types of generation), weather for 6 cities |
 | Main fact table | 202,224 rows (one per hour and energy source) |
-| Daily job | 6 steps, 06:00 German time, 12 to 13 minutes, 7 scheduled runs in a row succeeded |
-| Automatic tests | 28, run on every pull request and before every deployment |
+| Daily job | 7 steps, 06:00 German time, 12 to 13 minutes, 7 scheduled runs in a row succeeded |
+| Automatic tests | 33, run on every pull request and before every deployment |
 
 ## Architecture
 
@@ -55,6 +55,7 @@ flowchart LR
 ```
 
 - **Lakeflow Jobs** runs these steps in order every day. If one fails, the later ones do not start and the dashboard keeps its last good data.
+  If the data arrives but one energy source is more than 24 hours behind, the job still succeeds and sends a warning email.
 - **Unity Catalog** holds all tables and controls who may see what.
 - **GitHub Actions** tests every change and deploys `main` to Databricks.
 
@@ -75,6 +76,7 @@ All 7 scheduled runs from 23 to 29 December 2026 succeeded:
 | Data quality | Lakeflow pipeline with rules that drop, warn or stop the run | [silver_pipeline.py](src/pipelines/silver_pipeline.py), [silver-layer.md](docs/silver-layer.md) |
 | SQL and data modelling | Star schema, window functions, checks against silver | [gold_star_schema.sql](src/sql/gold_star_schema.sql), [gold_marts.sql](src/sql/gold_marts.sql), [data model](docs/gold-layer.md#data-model) |
 | Orchestration | Scheduled job with dependencies, retries and an email on failure | [energy_job.yml](resources/energy_job.yml), [orchestration.md](docs/orchestration.md) |
+| Monitoring | Warning email when one energy source falls behind, with a limit chosen from measured delays | [source_freshness_alert.yml](resources/source_freshness_alert.yml), [orchestration.md](docs/orchestration.md#warning-when-an-energy-source-falls-behind) |
 | Testing and CI/CD | ruff and pytest on every pull request, automatic deployment with a safety check | [ci.yml](.github/workflows/ci.yml), [ci-cd.md](docs/ci-cd.md) |
 | Governance and GDPR | Hashed emails, column masks, row filter, access rights, SCD Type 2 history | [masks.sql](resources/masks.sql), [grants.sql](resources/grants.sql), [gdpr.md](docs/gdpr.md) |
 | Delta Lake and performance | MERGE, time travel, schema evolution, measured file layouts | [delta_features.sql](src/perf/delta_features.sql), [performance.md](docs/performance.md) |
@@ -85,6 +87,9 @@ All 7 scheduled runs from 23 to 29 December 2026 succeeded:
   its exact UTC time next to the Berlin time, so both hours survive. Tests cover both clock changes.
 - **Data that changes after it was published.** SMARD's recent files are downloaded again every day. Silver updates
   existing hours instead of adding copies, and the run fails if any hour appears twice.
+- **A job that succeeded with data missing.** On 29 December 2026 every step was green, but SMARD had stopped publishing
+  wind and solar a day and a half earlier. The old check only asked if there was any generation at all. Now each source
+  is checked on its own.
 - **A mask that could have corrupted history.** Building the customer history reads a masked table. Without full
   access, the build would mistake hidden names for changed names. It checks its own access first and stops.
 - **Tuning that was not needed.** On a copy with 10 million rows, Z-ORDER cut the data read by two thirds, but the
@@ -117,7 +122,7 @@ Wetterdaten des Deutschen Wetterdienstes, bereinigt und prüft sie und aktualisi
   bei 60 % und mehr nur 63 EUR/MWh (Day-Ahead-Preise, 18.11.2024 bis 23.12.2026, Stand 22.12.2026). Das zeigt einen
   Zusammenhang, beweist aber keine Ursache.
 - **Architektur:** Bronze-, Silver- und Gold-Schicht mit Delta Lake, Sternschema und Unity Catalog.
-- **Datenqualität:** Feste Regeln in der Pipeline und 28 automatische Tests. Die doppelte Stunde bei der
+- **Datenqualität:** Feste Regeln in der Pipeline und 33 automatische Tests. Die doppelte Stunde bei der
   Zeitumstellung wird korrekt behandelt.
 - **Betrieb:** Täglicher Job mit Wiederholungsversuchen und E-Mail bei Fehlern. Die ersten 7 geplanten Läufe
   (23. bis 29.12.2026) waren alle erfolgreich. GitHub Actions testet jede Änderung
@@ -170,7 +175,7 @@ to this project, so replace them with your own. How the job is deployed and star
 | `src/sql/` | Gold: star schema and answer tables |
 | `src/gdpr/` | Fake customers, email hashing and customer history |
 | `src/perf/` | Speed measurements and Delta features |
-| `resources/` | Daily job, silver pipeline, masks and access rights |
+| `resources/` | Daily job, late-data warning, silver pipeline, masks and access rights |
 | `dashboards/` | AI/BI dashboard definition |
 | `tests/`, `ci/`, `.github/workflows/` | Tests, deployment check and CI/CD workflow |
 | `databricks.yml` | Bundle settings for deploying with the Databricks CLI |

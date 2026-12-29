@@ -1,0 +1,55 @@
+# The warning when an energy source falls behind.
+#
+# SMARD sometimes publishes one source later than the others. The daily job still succeeds then,
+# because the data it did get is fine, so without this check nobody would notice the gap.
+#
+# The daily job evaluates this alert in its check_sources task (resources/energy_job.yml).
+# Late data sends an email; it does not fail the job.
+resources:
+  alerts:
+    energy_source_freshness:
+      display_name: Energy source falls behind
+      warehouse_id: ${var.warehouse_id}
+
+      # One row per late source, so the email shows only what is late.
+      # Normally the newest hour is 2 to 3 hours old. More than 24 means a whole day is missing.
+      query_text: |
+        SELECT
+          s.source_name AS energy_source,
+          date_format(max(f.ts_berlin), 'd MMM yyyy HH:mm') AS newest_hour_german_time,
+          timestampdiff(HOUR, max(f.ts_utc), current_timestamp()) AS hours_behind
+        FROM energy.gold.dim_energy_source s
+        LEFT JOIN energy.gold.fact_energy_hourly f
+          ON f.energy_source_key = s.energy_source_key AND f.generation_mwh IS NOT NULL
+        GROUP BY s.source_name
+        HAVING hours_behind > 24 OR hours_behind IS NULL
+        ORDER BY hours_behind DESC NULLS FIRST, energy_source
+
+      evaluation:
+        # Triggered when the query returns at least one late source.
+        source:
+          name: energy_source
+          aggregation: COUNT
+        comparison_operator: GREATER_THAN
+        threshold:
+          value:
+            double_value: 0
+        empty_result_state: OK # no late source
+        notification:
+          retrigger_seconds: 1 # one email per daily run for as long as a source is late
+          notify_on_ok: false
+          subscriptions:
+            - user_email: ${workspace.current_user.userName}
+
+      custom_summary: "Energy pipeline: {{QUERY_RESULT_VALUE}} energy source(s) more than 24 hours behind"
+      custom_description: |
+        <p>The daily job finished, but SMARD has not published newer values for these energy sources:</p>
+        {{QUERY_RESULT_TABLE}}
+        <p>Usually there is nothing to do: the job loads the missing hours by itself once SMARD publishes them.
+        Until then the renewable share stays empty for those hours. If this lasts longer than a week, check smard.de.</p>
+
+      # Needed by Databricks, but switched off: the daily job starts the check when its data is ready.
+      schedule:
+        quartz_cron_schedule: "0 0 7 * * ?"
+        timezone_id: Europe/Berlin
+        pause_status: PAUSED

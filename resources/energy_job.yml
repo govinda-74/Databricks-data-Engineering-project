@@ -1,6 +1,7 @@
 # The daily job: get new data, then refresh every layer and the dashboard.
 #
 #   fetch_new_data -> bronze -> silver_pipeline -> gold_star_schema -> gold_marts -> refresh_dashboard
+#                                                                                 -> check_sources
 #
 # Each task starts only when the one before it succeeded, so a failure never
 # lets half-finished data reach the dashboard.
@@ -78,5 +79,15 @@ resources:
             - task_key: gold_marts
           dashboard_task:
             dashboard_id: ${var.dashboard_id}
+            warehouse_id: ${var.warehouse_id}
+          max_retries: 1
+
+        - task_key: check_sources
+          # Sends an email when an energy source is more than 24 hours behind (resources/source_freshness_alert.yml).
+          # Late data does not fail this task, so the run still counts as succeeded.
+          depends_on:
+            - task_key: gold_marts
+          alert_task:
+            alert_id: ${resources.alerts.energy_source_freshness.id}
             warehouse_id: ${var.warehouse_id}
           max_retries: 1
