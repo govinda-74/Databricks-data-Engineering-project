@@ -30,6 +30,16 @@ flowchart LR
 
 All 6 tasks succeeded in 12.5 minutes. The hours in gold had no duplicates, and the dashboard's queries ran right after gold finished.
 
+## First week (23 to 29 December 2026)
+
+All 7 scheduled runs succeeded without a retry, in 12 to 13 minutes each.
+
+![Run history of the daily job](images/daily-runs.png)
+
+A successful run does not mean the source is complete. On 29 December, SMARD had published no wind or solar values
+after the 18:00 hour on 27 December. Gold leaves the renewable share empty for such hours, and later runs fill them in
+once SMARD publishes the values.
+
 ## How to use it
 
 From PowerShell in `D:\databricks\energy-pipeline`:

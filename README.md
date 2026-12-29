@@ -39,7 +39,7 @@ not in the data, and wind, sun and season overlap.* More in [docs/gold-layer.md]
 | Period covered | 766 days, 18,384 hours, no duplicate hours |
 | Sources | 12 SMARD series (price and 11 types of generation), weather for 6 cities |
 | Main fact table | 202,224 rows (one per hour and energy source) |
-| Daily job | 6 steps, 06:00 German time, about 12 minutes |
+| Daily job | 6 steps, 06:00 German time, 12 to 13 minutes, 7 scheduled runs in a row succeeded |
 | Automatic tests | 28, run on every pull request and before every deployment |
 
 ## Architecture
@@ -57,6 +57,14 @@ flowchart LR
 - **Lakeflow Jobs** runs these steps in order every day. If one fails, the later ones do not start and the dashboard keeps its last good data.
 - **Unity Catalog** holds all tables and controls who may see what.
 - **GitHub Actions** tests every change and deploys `main` to Databricks.
+
+### The daily job in practice
+
+All 7 scheduled runs from 23 to 29 December 2026 succeeded:
+
+![Run history of the daily job: nine runs, all succeeded, seven of them started by the scheduler at 06:00](docs/images/daily-runs.png)
+
+*Run history in Databricks on 29 December 2026. The first and the last run in the list were started by hand and are not counted.*
 
 ## Skills and where to see them
 
@@ -111,7 +119,8 @@ Wetterdaten des Deutschen Wetterdienstes, bereinigt und prüft sie und aktualisi
 - **Architektur:** Bronze-, Silver- und Gold-Schicht mit Delta Lake, Sternschema und Unity Catalog.
 - **Datenqualität:** Feste Regeln in der Pipeline und 28 automatische Tests. Die doppelte Stunde bei der
   Zeitumstellung wird korrekt behandelt.
-- **Betrieb:** Täglicher Job mit Wiederholungsversuchen und E-Mail bei Fehlern. GitHub Actions testet jede Änderung
+- **Betrieb:** Täglicher Job mit Wiederholungsversuchen und E-Mail bei Fehlern. Die ersten 7 geplanten Läufe
+  (23. bis 29.12.2026) waren alle erfolgreich. GitHub Actions testet jede Änderung
   und spielt sie automatisch in Databricks ein.
 - **Datenschutz (DSGVO):** Pseudonymisierte E-Mail-Adressen, maskierte Namen, Zeilenfilter nach Region und
   historisierte Kundendaten. **Alle Kundendaten sind frei erfunden.**
@@ -120,8 +129,8 @@ Wetterdaten des Deutschen Wetterdienstes, bereinigt und prüft sie und aktualisi
 
 ## Status
 
-The pipeline, the dashboard, the GDPR part and the automatic deployment are finished. The daily job has been
-scheduled since 23 December 2026. Near-real-time streaming is planned and not built yet; today the data is
+The pipeline, the dashboard, the GDPR part and the automatic deployment are finished. The daily job has run
+by itself since 23 December 2026, and its first 7 scheduled runs all succeeded. Near-real-time streaming is planned and not built yet; today the data is
 refreshed once a day.
 
 ## Run it
